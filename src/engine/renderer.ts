@@ -405,7 +405,7 @@ export function drawHoverIndicator(
 
   ctx.save();
 
-  if (currentTool === 'height') {
+  if (currentTool === 'height' || currentTool === 'groove' || currentTool === 'eraser') {
     const cx = px + size / 2;
     const cy = py + size / 2;
 

@@ -19,6 +19,7 @@ export default function Home() {
     setShowSaveDialog,
     setShowLoadDialog,
     resetSimulation,
+    trail,
   } = useEditorStore();
 
   const [levels, setLevels] = useState<LevelListItem[]>([]);
@@ -67,6 +68,8 @@ export default function Home() {
   ) => {
     if (!levelData) return;
 
+    const savedTrail = trail.length > 1 ? trail : levelData.bestTrail;
+
     const levelToSave = {
       name,
       author,
@@ -78,7 +81,7 @@ export default function Home() {
       barriers: levelData.barriers,
       ballStart: levelData.ballStart,
       targetHole: levelData.targetHole,
-      bestTrail: levelData.bestTrail,
+      bestTrail: savedTrail,
     };
 
     try {
@@ -102,6 +105,12 @@ export default function Home() {
       resetSimulation();
       setLevelData(level);
       setShowLoadDialog(false);
+      if (level.bestTrail && level.bestTrail.length > 0) {
+        useEditorStore.setState({
+          trail: level.bestTrail,
+          ballPosition: level.bestTrail[level.bestTrail.length - 1],
+        });
+      }
     } catch (error) {
       console.error('Load failed:', error);
       alert('加载失败，请重试。');

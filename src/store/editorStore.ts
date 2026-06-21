@@ -156,14 +156,32 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   addGroove: (x, y) =>
     set((state) => {
       if (!state.levelData) return state;
-      const exists = state.levelData.grooves.some(
-        (g) => g.x === x && g.y === y
-      );
-      if (exists) return state;
+      const { brushSize } = state.toolConfig;
+      const { height, width } = state.levelData.gridSize;
+      const existingGrooves = [...state.levelData.grooves];
+
+      for (let dy = -brushSize + 1; dy < brushSize; dy++) {
+        for (let dx = -brushSize + 1; dx < brushSize; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < brushSize) {
+              const exists = existingGrooves.some(
+                (g) => g.x === nx && g.y === ny
+              );
+              if (!exists) {
+                existingGrooves.push({ x: nx, y: ny });
+              }
+            }
+          }
+        }
+      }
+
       return {
         levelData: {
           ...state.levelData,
-          grooves: [...state.levelData.grooves, { x, y }],
+          grooves: existingGrooves,
         },
       };
     }),
@@ -171,12 +189,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   removeGroove: (x, y) =>
     set((state) => {
       if (!state.levelData) return state;
+      const { brushSize } = state.toolConfig;
       return {
         levelData: {
           ...state.levelData,
-          grooves: state.levelData.grooves.filter(
-            (g) => !(g.x === x && g.y === y)
-          ),
+          grooves: state.levelData.grooves.filter((g) => {
+            const dist = Math.sqrt((g.x - x) ** 2 + (g.y - y) ** 2);
+            return dist >= brushSize;
+          }),
         },
       };
     }),

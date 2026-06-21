@@ -136,9 +136,25 @@ export function PropertiesPanel() {
 
         {currentTool === 'eraser' && (
           <PropertySection title="橡皮擦" icon={<Settings size={14} />}>
-            <p className="text-xs text-stone-400">
-              点击清除沟槽或挡片。
-            </p>
+            <div className="space-y-3">
+              <p className="text-xs text-stone-400">
+                点击清除沟槽或挡片。
+              </p>
+              <div>
+                <label className="text-xs text-stone-400 block mb-1">
+                  笔刷大小: {toolConfig.brushSize}
+                </label>
+                <input
+                  type="range"
+                  min="1"
+                  max="3"
+                  step="1"
+                  value={toolConfig.brushSize}
+                  onChange={(e) => setToolConfig({ brushSize: Number(e.target.value) })}
+                  className="stone-slider w-full"
+                />
+              </div>
+            </div>
           </PropertySection>
         )}
       </div>

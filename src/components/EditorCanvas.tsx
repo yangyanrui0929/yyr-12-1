@@ -43,14 +43,12 @@ export function EditorCanvas() {
     trail,
     setBallPosition,
     setBallVelocity,
-    addTrailPoint,
     setSimulationStatus,
     stopSimulation,
     updateHeightMap,
     addGroove,
     removeGroove,
     addBarrier,
-    removeBarrier,
     setBallStart,
     setTargetHole,
     pushHistory,
@@ -241,11 +239,24 @@ export function EditorCanvas() {
 
         setBallPosition(finalPos);
         setBallVelocity(finalVel);
-        useEditorStore.setState({
+
+        const stateUpdate: Record<string, unknown> = {
           isSimulating: false,
           simulationStatus: finalStatus,
           trail: finalTrail,
-        });
+        };
+
+        if (success) {
+          const currentState = useEditorStore.getState();
+          if (currentState.levelData) {
+            stateUpdate.levelData = {
+              ...currentState.levelData,
+              bestTrail: finalTrail,
+            };
+          }
+        }
+
+        useEditorStore.setState(stateUpdate);
         return;
       }
 
@@ -327,13 +338,31 @@ export function EditorCanvas() {
         break;
       case 'eraser':
         removeGroove(x, y);
-        const barrierIdx = levelData.barriers.findIndex(
-          (b) =>
-            Math.abs(b.position.x - x) < 0.5 &&
-            Math.abs(b.position.y - y) < 0.5
-        );
-        if (barrierIdx !== -1) {
-          removeBarrier(barrierIdx);
+        {
+          const brushSize = toolConfig.brushSize;
+          const state = useEditorStore.getState();
+          if (state.levelData) {
+            const barriersToRemove: number[] = [];
+            state.levelData.barriers.forEach((b, idx) => {
+              const dist = Math.sqrt(
+                (b.position.x - x) ** 2 + (b.position.y - y) ** 2
+              );
+              if (dist < brushSize) {
+                barriersToRemove.push(idx);
+              }
+            });
+            if (barriersToRemove.length > 0) {
+              const newBarriers = state.levelData.barriers.filter(
+                (_, idx) => !barriersToRemove.includes(idx)
+              );
+              useEditorStore.setState({
+                levelData: {
+                  ...state.levelData,
+                  barriers: newBarriers,
+                },
+              });
+            }
+          }
         }
         break;
       default:
